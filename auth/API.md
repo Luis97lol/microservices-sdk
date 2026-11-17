@@ -6,9 +6,8 @@ Referencia para clientes y SDKs que se comunican con este servicio.
 
 ```go
 type CredentialsRequest struct {
-	Organization string `json:"org_id"`
-	Username     string `json:"username"`
-	Password     string `json:"password"`
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 type TokenResponse struct {
@@ -22,7 +21,7 @@ type RegisterResponse struct {
 
 type ValidateResponse struct {
 	User      string `json:"user"`   // ID de credencial, no el nombre de usuario.
-	AppID     string `json:"appId"`
+	AppId     string `json:"appId"`
 	ExpiresAt int    `json:"exp"`    // Fecha de expiración Unix en segundos; 0 significa sin expiración.
 }
 
@@ -39,7 +38,7 @@ type ErrorResponse struct {
 }
 ```
 
-`CredentialsRequest` se usa en `POST /login` y `POST /register`. `TokenResponse` se devuelve en `POST /login` y `GET /renew`. `MessageResponse` se devuelve en `GET /logout` y `DELETE /user`. `ValidateResponse` es la respuesta de `GET /validate`.
+`CredentialsRequest` se usa en `POST /login` y `POST /register`; el cliente agrega el `AppId` configurado como `org_id` en el JSON enviado, sin cambiar el contrato HTTP. `TokenResponse` se devuelve en `POST /login` y `GET /renew`. `MessageResponse` se devuelve en `GET /logout` y `DELETE /user`. `ValidateResponse` es la respuesta de `GET /validate`.
 
 ## Operaciones
 
@@ -154,12 +153,13 @@ import (
 
 client, err := auth.NewClient(auth.Config{
 	BaseURL: os.Getenv("AUTH_BASE_URL"),
+	AppId:   os.Getenv("AUTH_APP_ID"),
 })
 if err != nil {
 	return err
 }
 ```
 
-`Config.HTTPClient` permite inyectar un `*http.Client`, que el cliente configura en el `RequestBuilder` para centralizar el envío; si se omite, se usa `http.DefaultClient`. El cliente expone `Login`, `Register`, `Validate`, `Renew`, `Logout` y `DeleteUser`; todas las operaciones reciben un `context.Context`.
+`NewClient` devuelve la interfaz `auth.Client`, no la implementación concreta. `Config.HTTPClient` permite inyectar un `*http.Client`, que el cliente configura en el `RequestBuilder` para centralizar el envío; si se omite, se usa `http.DefaultClient`. El cliente expone `Login`, `Register`, `Validate`, `Renew`, `Logout` y `DeleteUser`; todas las operaciones reciben un `context.Context`.
 
 Los errores de las operaciones son `*auth.APIError` (operación, estado HTTP y mensaje del servicio). Las causas de transporte y decodificación se conservan en `Err` y se exponen mediante `Unwrap()`, por lo que `errors.Is` y `errors.As` pueden inspeccionarlas. Los errores de configuración de `NewClient` son `*auth.ConfigError`.

@@ -43,14 +43,13 @@ func TestClientOperations(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(Config{BaseURL: server.URL})
+	client, err := NewClient(Config{BaseURL: server.URL, AppId: "app-id"})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
 
 	ctx := context.Background()
 	permission := PermissionScoped{
-		AppID:        "app-id",
 		CredentialID: "credential-id",
 		PermissionID: "permission-id",
 	}
@@ -60,7 +59,7 @@ func TestClientOperations(t *testing.T) {
 		},
 		"verify": func() (OperationResponse, error) {
 			return client.VerifyPermission(ctx, "session-token", VerifyPermissionRequest{
-				AppID: "app-id", PermissionID: "permission-id",
+				PermissionID: "permission-id",
 			})
 		},
 		"check": func() (OperationResponse, error) {
@@ -81,6 +80,7 @@ func TestClientErrorsPreserveCauseAndPlainTextDetails(t *testing.T) {
 	originalErr := errors.New("connection refused")
 	client, err := NewClient(Config{
 		BaseURL: "http://authz.example",
+		AppId:   "app-id",
 		HTTPClient: &http.Client{Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			return nil, originalErr
 		})},
@@ -103,7 +103,7 @@ func TestClientErrorsPreserveCauseAndPlainTextDetails(t *testing.T) {
 		_, _ = fmt.Fprint(w, "Unauthorized")
 	}))
 	defer server.Close()
-	httpClient, err := NewClient(Config{BaseURL: server.URL})
+	httpClient, err := NewClient(Config{BaseURL: server.URL, AppId: "app-id"})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
@@ -118,10 +118,18 @@ func TestClientErrorsPreserveCauseAndPlainTextDetails(t *testing.T) {
 }
 
 func TestNewClientRejectsInvalidBaseURL(t *testing.T) {
-	_, err := NewClient(Config{BaseURL: "not a URL"})
+	_, err := NewClient(Config{BaseURL: "not a URL", AppId: "app-id"})
 	var configErr *ConfigError
 	if !errors.As(err, &configErr) {
 		t.Fatalf("NewClient() error = %v; want ConfigError", err)
+	}
+}
+
+func TestNewClientRequiresAppId(t *testing.T) {
+	_, err := NewClient(Config{BaseURL: "http://authz.example"})
+	var configErr *ConfigError
+	if !errors.As(err, &configErr) || configErr.Field != "AppId" {
+		t.Fatalf("NewClient() error = %v; want ConfigError for AppId", err)
 	}
 }
 

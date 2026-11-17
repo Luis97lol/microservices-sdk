@@ -15,12 +15,19 @@ type Config struct {
 	HTTPClient *http.Client
 }
 
-type Client struct {
+// Client exposes the operations supported by the file storage service.
+type Client interface {
+	Upload(context.Context, string, UploadRequest) (UploadResponse, error)
+	Download(context.Context, string, string, string) (DownloadResponse, error)
+	DeleteFile(context.Context, string, string, string) error
+}
+
+type client struct {
 	baseURL    string
 	httpClient *http.Client
 }
 
-func NewClient(config Config) (*Client, error) {
+func NewClient(config Config) (Client, error) {
 	baseURL := strings.TrimSpace(config.BaseURL)
 	if baseURL == "" {
 		return nil, &ConfigError{Field: "BaseURL", Err: errBaseURLRequired}
@@ -38,13 +45,13 @@ func NewClient(config Config) (*Client, error) {
 		}
 	}
 
-	return &Client{
+	return &client{
 		baseURL:    strings.TrimRight(parsedURL.String(), "/"),
 		httpClient: config.HTTPClient,
 	}, nil
 }
 
-func (c *Client) requestBuilder(ctx context.Context, method, path, token, accept string) *requestbuilder.RequestBuilder {
+func (c *client) requestBuilder(ctx context.Context, method, path, token, accept string) *requestbuilder.RequestBuilder {
 	builder := requestbuilder.NewRequestBuilder().
 		WithContext(ctx).
 		WithMethod(method).
@@ -58,6 +65,8 @@ func (c *Client) requestBuilder(ctx context.Context, method, path, token, accept
 	}
 	return builder
 }
+
+var _ Client = (*client)(nil)
 
 func fileRoute(module, action, fileID string) string {
 	route := "/"

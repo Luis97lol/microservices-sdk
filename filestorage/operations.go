@@ -12,7 +12,7 @@ import (
 	"github.com/Luis97lol/microservices-sdk/core/requestbuilder"
 )
 
-func (c *Client) Upload(ctx context.Context, token string, request UploadRequest) (UploadResponse, error) {
+func (c *client) Upload(ctx context.Context, token string, request UploadRequest) (UploadResponse, error) {
 	if request.Filename == "" {
 		return UploadResponse{}, &APIError{Operation: "upload", Err: errors.New("filename is required")}
 	}
@@ -91,7 +91,7 @@ func (c *Client) Upload(ctx context.Context, token string, request UploadRequest
 	return result, nil
 }
 
-func (c *Client) Download(ctx context.Context, token, module, fileID string) (DownloadResponse, error) {
+func (c *client) Download(ctx context.Context, token, module, fileID string) (DownloadResponse, error) {
 	if fileID == "" {
 		return DownloadResponse{}, &APIError{Operation: "download", Err: errors.New("file ID is required")}
 	}
@@ -99,7 +99,7 @@ func (c *Client) Download(ctx context.Context, token, module, fileID string) (Do
 	return sendDownload(c.requestBuilder(ctx, http.MethodGet, path, token, "application/octet-stream"))
 }
 
-func (c *Client) DeleteFile(ctx context.Context, token, module, fileID string) error {
+func (c *client) DeleteFile(ctx context.Context, token, module, fileID string) error {
 	if fileID == "" {
 		return &APIError{Operation: "delete", Err: errors.New("file ID is required")}
 	}

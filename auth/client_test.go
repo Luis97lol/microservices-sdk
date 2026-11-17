@@ -15,11 +15,11 @@ func TestClientOperations(t *testing.T) {
 		switch r.URL.Path {
 		case "/login":
 			assertRequest(t, r, http.MethodPost, "")
-			var credentials CredentialsRequest
+			var credentials map[string]string
 			if err := json.NewDecoder(r.Body).Decode(&credentials); err != nil {
 				t.Errorf("decode login request: %v", err)
 			}
-			if credentials.Username != "alice" || credentials.Organization != "org" {
+			if credentials["org_id"] != "org" || credentials["username"] != "alice" || credentials["password"] != "secret" {
 				t.Errorf("unexpected login credentials: %+v", credentials)
 			}
 			_, _ = fmt.Fprint(w, `{"token":"session","ttl":123}`)
@@ -51,20 +51,20 @@ func TestClientOperations(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, err := NewClient(Config{BaseURL: server.URL})
+	client, err := NewClient(Config{BaseURL: server.URL, AppId: "org"})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
 
 	ctx := context.Background()
-	credentials := CredentialsRequest{Organization: "org", Username: "alice", Password: "secret"}
+	credentials := CredentialsRequest{Username: "alice", Password: "secret"}
 	if got, err := client.Login(ctx, credentials); err != nil || got.Token != "session" || got.TTL != 123 {
 		t.Errorf("Login() = %+v, %v", got, err)
 	}
 	if got, err := client.Register(ctx, credentials); err != nil || got.UUID != "user-id" {
 		t.Errorf("Register() = %+v, %v", got, err)
 	}
-	if got, err := client.Validate(ctx, "session"); err != nil || got.User != "user-id" || got.AppID != "app" || got.ExpiresAt != 456 {
+	if got, err := client.Validate(ctx, "session"); err != nil || got.User != "user-id" || got.AppId != "app" || got.ExpiresAt != 456 {
 		t.Errorf("Validate() = %+v, %v", got, err)
 	}
 	if got, err := client.Renew(ctx, "session"); err != nil || got.Token != "renewed" || got.TTL != 789 {
@@ -82,6 +82,7 @@ func TestClientErrorsPreserveCauseAndHTTPDetails(t *testing.T) {
 	originalErr := errors.New("connection refused")
 	client, err := NewClient(Config{
 		BaseURL: "http://auth.example",
+		AppId:   "org",
 		HTTPClient: &http.Client{Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			return nil, originalErr
 		})},
@@ -104,7 +105,7 @@ func TestClientErrorsPreserveCauseAndHTTPDetails(t *testing.T) {
 		_, _ = fmt.Fprint(w, `{"error":"Invalid token"}`)
 	}))
 	defer server.Close()
-	httpClient, err := NewClient(Config{BaseURL: server.URL})
+	httpClient, err := NewClient(Config{BaseURL: server.URL, AppId: "org"})
 	if err != nil {
 		t.Fatalf("NewClient() error = %v", err)
 	}
@@ -119,10 +120,18 @@ func TestClientErrorsPreserveCauseAndHTTPDetails(t *testing.T) {
 }
 
 func TestNewClientRejectsInvalidBaseURL(t *testing.T) {
-	_, err := NewClient(Config{BaseURL: "not a URL"})
+	_, err := NewClient(Config{BaseURL: "not a URL", AppId: "org"})
 	var configErr *ConfigError
 	if !errors.As(err, &configErr) {
 		t.Fatalf("NewClient() error = %v; want ConfigError", err)
+	}
+}
+
+func TestNewClientRequiresAppId(t *testing.T) {
+	_, err := NewClient(Config{BaseURL: "http://auth.example"})
+	var configErr *ConfigError
+	if !errors.As(err, &configErr) || configErr.Field != "AppId" {
+		t.Fatalf("NewClient() error = %v; want ConfigError for AppId", err)
 	}
 }
 

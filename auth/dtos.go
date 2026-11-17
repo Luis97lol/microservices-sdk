@@ -1,9 +1,8 @@
 package auth
 
 type CredentialsRequest struct {
-	Organization string `json:"org_id"`
-	Username     string `json:"username"`
-	Password     string `json:"password"`
+	Username string `json:"username"`
+	Password string `json:"password"`
 }
 
 type TokenResponse struct {
@@ -17,7 +16,7 @@ type RegisterResponse struct {
 
 type ValidateResponse struct {
 	User      string `json:"user"`
-	AppID     string `json:"appId"`
+	AppId     string `json:"appId"`
 	ExpiresAt int    `json:"exp"`
 }
 

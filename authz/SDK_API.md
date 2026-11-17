@@ -8,13 +8,12 @@ Las operaciones de asignación, comprobación y revocación comparten los campos
 
 ```go
 type PermissionScoped struct {
-	AppID        string `json:"app_id"`
 	CredentialID string `json:"credential_id"`
 	PermissionID string `json:"permission_id"`
 }
 ```
 
-`/verify` también decodifica este DTO, pero solo requiere `app_id` y `permission_id`. La identidad de la credencial se obtiene de la sesión indicada en `Authorization`; `credential_id` se ignora en esta operación.
+El cliente agrega el `AppId` configurado como `app_id` a los JSON enviados en todas las operaciones; los DTOs de operación no reciben este valor. `/verify` envía solo `app_id` y `permission_id`. La identidad de la credencial se obtiene de la sesión indicada en `Authorization`; `credential_id` no se envía en esta operación.
 
 ### Respuestas
 
@@ -113,6 +112,6 @@ Publica un evento de revocación con los tres identificadores. La publicación s
 
 ## Cliente Go
 
-El cliente recibe la URL y, opcionalmente, un `*http.Client` mediante `Config`; la aplicación resuelve sus variables de entorno y las pasa al SDK. El cliente expone `AddPermission`, `VerifyPermission`, `CheckPermission` y `RemovePermission`. `VerifyPermission` recibe el token por separado y su DTO solo incluye `app_id` y `permission_id`.
+El cliente recibe `BaseURL`, `AppId` y, opcionalmente, un `*http.Client` mediante `Config`; la aplicación resuelve sus variables de entorno y las pasa al SDK. `NewClient` devuelve la interfaz `authz.Client`, no la implementación concreta. El cliente expone `AddPermission`, `VerifyPermission`, `CheckPermission` y `RemovePermission`. `VerifyPermission` recibe el token por separado y su DTO solo incluye `permission_id`; el SDK agrega `app_id` al cuerpo JSON.
 
 Las operaciones devuelven un `OperationResponse` con el cuerpo de texto. Los errores HTTP son `*APIError`, con estado y cuerpo del servicio; los errores de transporte conservan su causa para `errors.Is` y `errors.As`.

@@ -12,18 +12,31 @@ import (
 
 type Config struct {
 	BaseURL    string
+	AppId      string
 	HTTPClient *http.Client
 }
 
-type Client struct {
+// Client exposes the operations supported by the authorization service.
+type Client interface {
+	AddPermission(context.Context, PermissionScoped) (OperationResponse, error)
+	VerifyPermission(context.Context, string, VerifyPermissionRequest) (OperationResponse, error)
+	CheckPermission(context.Context, PermissionScoped) (OperationResponse, error)
+	RemovePermission(context.Context, PermissionScoped) (OperationResponse, error)
+}
+
+type client struct {
 	baseURL    string
+	appId      string
 	httpClient *http.Client
 }
 
-func NewClient(config Config) (*Client, error) {
+func NewClient(config Config) (Client, error) {
 	baseURL := strings.TrimSpace(config.BaseURL)
 	if baseURL == "" {
 		return nil, &ConfigError{Field: "BaseURL", Err: errBaseURLRequired}
+	}
+	if strings.TrimSpace(config.AppId) == "" {
+		return nil, &ConfigError{Field: "AppId", Err: errAppIdRequired}
 	}
 
 	parsedURL, err := url.Parse(baseURL)
@@ -38,13 +51,14 @@ func NewClient(config Config) (*Client, error) {
 		}
 	}
 
-	return &Client{
+	return &client{
 		baseURL:    strings.TrimRight(parsedURL.String(), "/"),
+		appId:      config.AppId,
 		httpClient: config.HTTPClient,
 	}, nil
 }
 
-func (c *Client) requestBuilder(ctx context.Context, method, path, token string) *requestbuilder.RequestBuilder {
+func (c *client) requestBuilder(ctx context.Context, method, path, token string) *requestbuilder.RequestBuilder {
 	builder := requestbuilder.NewRequestBuilder().
 		WithContext(ctx).
 		WithMethod(method).
@@ -58,3 +72,5 @@ func (c *Client) requestBuilder(ctx context.Context, method, path, token string)
 	}
 	return builder
 }
+
+var _ Client = (*client)(nil)

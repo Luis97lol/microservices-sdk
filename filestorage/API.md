@@ -156,4 +156,4 @@ func uploadAndDownload() error {
 }
 ```
 
-`UploadRequest.Content` se transmite como streaming multipart, sin acumular el archivo completo en memoria. `DownloadResponse.Body` también es un stream y el llamador debe cerrarlo. `DeleteFile` devuelve `nil` para `204 No Content`. Los errores de servicio y de transporte son `*filestorage.APIError`; `errors.As` permite inspeccionar operación, estado y mensaje, y `Unwrap()` conserva las causas originales.
+`NewClient` devuelve la interfaz `filestorage.Client`, no la implementación concreta. `UploadRequest.Content` se transmite como streaming multipart, sin acumular el archivo completo en memoria. `DownloadResponse.Body` también es un stream y el llamador debe cerrarlo. `DeleteFile` devuelve `nil` para `204 No Content`. Los errores de servicio y de transporte son `*filestorage.APIError`; `errors.As` permite inspeccionar operación, estado y mensaje, y `Unwrap()` conserva las causas originales.

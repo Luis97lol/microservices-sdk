@@ -66,3 +66,4 @@ func (e *ConfigError) Unwrap() error {
 }
 
 var errBaseURLRequired = errors.New("base URL is required")
+var errAppIdRequired = errors.New("app ID is required")
