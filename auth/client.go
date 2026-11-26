@@ -23,6 +23,7 @@ type Client interface {
 	Login(context.Context, CredentialsRequest) (TokenResponse, error)
 	Register(context.Context, CredentialsRequest) (RegisterResponse, error)
 	Validate(context.Context, string) (ValidateResponse, error)
+	Current(context.Context, string) (ValidateResponse, error)
 	Renew(context.Context, string) (TokenResponse, error)
 	Logout(context.Context, string) (MessageResponse, error)
 	DeleteUser(context.Context, string, DeleteUserRequest) (MessageResponse, error)

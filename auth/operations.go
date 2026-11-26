@@ -35,6 +35,12 @@ func (c *client) Validate(ctx context.Context, token string) (ValidateResponse, 
 	return response, err
 }
 
+func (c *client) Current(ctx context.Context, token string) (ValidateResponse, error) {
+	var response ValidateResponse
+	err := sendAndDecodeJSON(c.requestBuilder(ctx, http.MethodGet, "/current", token), "current", &response)
+	return response, err
+}
+
 func (c *client) Renew(ctx context.Context, token string) (TokenResponse, error) {
 	var response TokenResponse
 	err := sendAndDecodeJSON(c.requestBuilder(ctx, http.MethodGet, "/renew", token), "renew", &response)
